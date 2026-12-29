@@ -112,14 +112,23 @@ describe('Redirección al dominio de marca', () => {
 describe('Alta del primer usuario', () => {
   afterEach(() => {
     enProduccion(undefined)
+    vi.unstubAllEnvs()
     delete process.env.NEXT_PUBLIC_SITE_URL
     vi.resetModules()
   })
 
-  const puertas = ['/admin/create-first-user', '/api/users/first-register', '/admin/create-first-user/']
+  // La última, en mayúsculas: el enrutador de Payload no las distingue y el alta entraba.
+  const puertas = [
+    '/admin/create-first-user',
+    '/api/users/first-register',
+    '/admin/create-first-user/',
+    '/api/users/FIRST-REGISTER',
+  ]
 
-  it.each(['production', 'preview'])('la cierra en un despliegue de %s', async (entorno) => {
+  // `undefined` es un servidor propio, que no lleva ninguna variable de Vercel.
+  it.each(['production', 'preview', undefined])('la cierra en un despliegue (%s)', async (entorno) => {
     enProduccion(entorno)
+    vi.stubEnv('NODE_ENV', 'production')
     const proxy = await conDominio()
 
     for (const ruta of puertas) expect(proxy(peticion(MARCA, ruta)).status).toBe(404)
@@ -133,7 +142,7 @@ describe('Alta del primer usuario', () => {
   })
 
   it('no toca el resto del panel', async () => {
-    enProduccion('production')
+    vi.stubEnv('NODE_ENV', 'production')
     const res = (await conDominio())(peticion(MARCA, '/admin/login'))
 
     expect(res.status).toBe(200)

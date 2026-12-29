@@ -35,17 +35,35 @@ export const TOO_MANY_ERROR =
   'Hemos recibido varias solicitudes seguidas. Espera unos minutos e inténtalo de nuevo.'
 
 /**
+ * How many proxies of our own stand in front of the site: one, unless it says otherwise.
+ */
+function trustedProxies(): number {
+  const declared = Number(process.env.TRUSTED_PROXIES)
+  return Number.isInteger(declared) && declared > 0 ? declared : 1
+}
+
+/**
  * The sender's IP, according to the proxy headers.
  *
- * `x-forwarded-for` arrives as "client, proxy1, proxy2" and the first one is the client.
+ * Each proxy **appends** the address it saw to `x-forwarded-for`, so only the entries at the
+ * end were written by someone we trust; whatever comes before is what the visitor chose to
+ * send. Reading the first one was right on Vercel, which overwrites the header, and behind
+ * a plain nginx it let anyone dodge the brake by making up an address per submission.
+ *
+ * With one proxy the last entry is the visitor. Behind a CDN **and** a proxy it is the one
+ * before (`TRUSTED_PROXIES=2`): left at one, every visitor would share the CDN's address.
  * With no header (local development) there is nobody to count: it returns null and the
  * per-IP brake is skipped, which is correct — the global ceiling still stands.
  */
 export function requestIp(headers: Headers): string | null {
   const forwarded = headers.get('x-forwarded-for')
   if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim()
-    if (first) return first
+    const chain = forwarded
+      .split(',')
+      .map((address) => address.trim())
+      .filter(Boolean)
+    // A chain shorter than expected has nothing further back to read.
+    if (chain.length) return chain[Math.max(0, chain.length - trustedProxies())]
   }
   // `Headers.get` already trims the value, so nothing else is needed here.
   return headers.get('x-real-ip') || null

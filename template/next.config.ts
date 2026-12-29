@@ -9,8 +9,9 @@ const dirname = path.dirname(__filename)
 /**
  * Cabeceras de seguridad para todas las respuestas.
  *
- * `Strict-Transport-Security` **no está aquí**: Vercel ya la manda
- * (`max-age=63072000`) y repetirla solo daría pie a que las dos se contradigan.
+ * `Strict-Transport-Security` sólo se añade fuera de Vercel, que ya la manda
+ * (`max-age=63072000`): repetirla allí daría pie a que las dos se contradigan, y no mandarla
+ * en un servidor propio dejaría la web sin ella. Por http el navegador la ignora.
  *
  * Tampoco hay una CSP completa, y es una decisión, no un olvido: para restringir
  * `script-src` de verdad harían falta nonces por petición, y eso obliga a renderizar en
@@ -38,6 +39,9 @@ const cabecerasDeSeguridad = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   // La web no usa ninguna de las tres; negarlas evita que nada las pida en su nombre.
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  ...(process.env.VERCEL
+    ? []
+    : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000' }]),
 ]
 
 const nextConfig: NextConfig = {

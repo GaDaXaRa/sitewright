@@ -28,6 +28,11 @@ identidad, rutas y menú. Se edita ahí y nada más tiene que moverse.
 - Sin `BLOB_READ_WRITE_TOKEN` las imágenes van a disco local y la copia original no se
   guarda: eso solo se prueba desplegado.
 
+- **Fuera de Vercel** se despliega con `npm run build:deploy`, que aplica las migraciones
+  antes de compilar; `npm run build` a secas no lo hace. Y hay que escribir en el entorno
+  quién aloja la web (`HOSTING_PROVIDER` y compañía, en `.env.example`): la política de
+  privacidad lo nombra.
+
 ## Cómo verificar
 
 ```bash

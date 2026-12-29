@@ -1,4 +1,4 @@
-import type { LegalProfile } from 'sitewright-core'
+import { siteProviders, type LegalProfile } from 'sitewright-core'
 import type { SiteModule } from './modules'
 
 /**
@@ -13,5 +13,6 @@ export function legalProfile(modules: SiteModule[]): LegalProfile {
   return {
     modules: modules.map((m) => m.id),
     formFields: form ? form.fields.flatMap((field) => ('name' in field ? [field.name] : [])) : [],
+    providers: siteProviders(),
   }
 }

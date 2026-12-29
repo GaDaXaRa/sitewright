@@ -3,6 +3,29 @@
 Qué gana una web al actualizar. Escrito para quien tiene que decidir si le compensa, no
 para quien escribió el código.
 
+## 0.20.0 — sin publicar
+
+- **Nadie se da de alta en el panel de una web viva desde fuera.** Mientras la tabla de
+  usuarios está vacía, Payload ofrece el panel a quien llegue primero. El proxy de la
+  plantilla cerraba las rutas conocidas, y tenía dos huecos: sólo actuaba en Vercel, y
+  distinguía mayúsculas cuando el enrutador de Payload no lo hace, así que
+  `/api/users/FIRST-REGISTER` entraba también en Vercel. Ahora lo rechaza la propia
+  colección de usuarios, que mira quién pide y no por qué dirección. El primer usuario se
+  crea con `npm run seed`; en desarrollo nada cambia. Una web que ya tiene usuarios nunca
+  estuvo expuesta.
+- **El freno del formulario ya no se cree la dirección que manda el visitante.** Leía la
+  primera de `x-forwarded-for`, que detrás de un nginx normal la escribe quien envía. Ahora
+  lee la que añadió nuestro proxy; con una CDN delante, `TRUSTED_PROXIES=2`. En Vercel no
+  cambia nada: allí la cabecera trae una sola.
+- **Las páginas legales nombran a quien lleva la web de verdad.** Decían Vercel, Neon y
+  Resend en cualquier sitio donde viviera. `siteProviders()` los reconoce por el entorno y
+  los demás se escriben en `HOSTING_PROVIDER`, `DATABASE_PROVIDER` y `EMAIL_PROVIDER`; de
+  quien no se sabe el nombre se declara el servicio, sin inventarlo. Fuera de Vercel dicen
+  además que no se miden las visitas, porque su contador allí no existe.
+
+  Para que una web viva lo use hacen falta los ficheros nuevos de la plantilla: primero
+  `sync-core`, después `sync-site --apply` y `sync-written --apply`, en ese orden.
+
 ## 0.19.0 — 11 de octubre de 2026
 
 - **Las páginas legales describen la web que las lleva, no la primera que se hizo.** Se
