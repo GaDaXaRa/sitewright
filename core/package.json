@@ -54,7 +54,7 @@
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "typescript": "5.7.3",
-    "vitest": "4.1.10"
+    "vitest": "4.1.12"
   },
   "peerDependencies": {
     "@payloadcms/ui": ">=3.88",
@@ -106,5 +106,10 @@
   "dependencies": {
     "axe-core": "^4.13.0",
     "jsdom": "^30.0.1"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "^4.6.7"
+    }
   }
 }
