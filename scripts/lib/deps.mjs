@@ -45,3 +45,21 @@ export function behindTemplate(sitePkg, templatePkg) {
     .map((name) => ({ name, site: site[name], template: template[name] }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
+
+/**
+ * Lo que la plantilla usa y la web no declara: dependencias de producción y guiones de npm.
+ *
+ * `sync-site` trae código nuevo pero nunca toca `package.json`, así que un fichero recién
+ * llegado puede importar un paquete que en esa web no está.
+ */
+export function missingFromSite(sitePkg, templatePkg) {
+  const own = { ...sitePkg?.dependencies, ...sitePkg?.devDependencies }
+  return {
+    dependencies: Object.entries(templatePkg?.dependencies ?? {})
+      .filter(([name]) => !(name in own))
+      .map(([name, version]) => ({ name, version })),
+    scripts: Object.entries(templatePkg?.scripts ?? {})
+      .filter(([name]) => !(name in (sitePkg?.scripts ?? {})))
+      .map(([name, command]) => ({ name, command })),
+  }
+}

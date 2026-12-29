@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { auditSummary, behindTemplate } from './lib/deps.mjs'
+import { auditSummary, behindTemplate, missingFromSite } from './lib/deps.mjs'
 
 describe('el resumen de npm audit', () => {
   const report = {
@@ -60,5 +60,29 @@ describe('lo que va por detrás de la plantilla', () => {
   it('no se queja de lo que va por delante ni de lo que la plantilla no tiene', () => {
     const site = { dependencies: { next: '17.0.0', resend: '1.0.0' }, devDependencies: { vitest: '4.1.10' } }
     assert.deepEqual(behindTemplate(site, template), [])
+  })
+})
+
+describe('lo que la plantilla usa y la web no tiene', () => {
+  const template = {
+    dependencies: { next: '16.4.5', pg: '8.20.0', tsx: '4.22.4' },
+    devDependencies: { vitest: '4.1.10' },
+    scripts: { build: 'next build', backup: 'tsx scripts/backup.ts' },
+  }
+
+  it('nombra las dependencias de producción y los guiones que faltan', () => {
+    const site = { dependencies: { next: '16.4.5' }, scripts: { build: 'otra cosa' } }
+    assert.deepEqual(missingFromSite(site, template), {
+      dependencies: [
+        { name: 'pg', version: '8.20.0' },
+        { name: 'tsx', version: '4.22.4' },
+      ],
+      scripts: [{ name: 'backup', command: 'tsx scripts/backup.ts' }],
+    })
+  })
+
+  it('una que la web tiene como de desarrollo no falta', () => {
+    const site = { dependencies: { next: '1', pg: '1' }, devDependencies: { tsx: '4' }, scripts: template.scripts }
+    assert.deepEqual(missingFromSite(site, template), { dependencies: [], scripts: [] })
   })
 })
