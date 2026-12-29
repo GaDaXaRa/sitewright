@@ -2,7 +2,7 @@ import React from 'react'
 import type { Metadata } from 'next'
 import { Public_Sans } from 'next/font/google'
 import { SITE_URL } from '@/lib/site'
-import { buildIcons, needsCookieBanner } from 'sitewright-core'
+import { buildIcons, needsCookieBanner, siteProviders } from 'sitewright-core'
 import { loadSettings } from '@/lib/data'
 import { isStyle } from '@/lib/estilos'
 import { site } from '@/site.config'
@@ -47,6 +47,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await loadSettings()
+  // Off Vercel its counter does not exist: loading it is a 404 on every page, and asking
+  // permission for a measurement nobody makes is a banner for nothing.
+  const measures = Boolean(siteProviders().analytics)
 
   return (
     // The style chosen in the panel. Each one is a block of tokens in the stylesheet, so
@@ -62,13 +65,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         cookiesHref={site.routes.cookies}
         showBanner={needsCookieBanner({
           mode: settings?.cookieBanner,
-          analyticsRequiresConsent: settings?.analyticsConsent !== false,
+          analyticsRequiresConsent: measures && settings?.analyticsConsent !== false,
         })}
       >
           <main>{children}</main>
           {/* Only on the public site: traffic to /admin is the client's own and would
               falsify the numbers. */}
-          <ConsentedAnalytics requireConsent={settings?.analyticsConsent !== false} />
+          {measures ? <ConsentedAnalytics requireConsent={settings?.analyticsConsent !== false} /> : null}
         </ConsentProvider>
       </body>
     </html>

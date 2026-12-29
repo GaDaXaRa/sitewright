@@ -317,3 +317,62 @@ describe('what the site is made of', () => {
     expect(text(cookiePolicy(settings()))).toContain('Bandcamp')
   })
 })
+
+describe('who runs the site', () => {
+  const none = { hosting: null, database: null, email: null, analytics: null }
+  const withProviders = (providers: object, modules = ['contact']) => ({
+    modules,
+    formFields: [],
+    providers: { ...none, ...providers },
+  })
+  const ANY = /Vercel|Neon|Resend/
+
+  it('names each processor with what it does, and once when it does two things', () => {
+    const body = text(
+      privacyPolicy(settings(), withProviders({ hosting: 'Hetzner', database: 'Hetzner', email: 'Mailjet' })),
+    )
+
+    expect(body).toContain(
+      'por cuenta nuestra: Hetzner (alojamiento y base de datos) y Mailjet (envío de los correos de aviso y confirmación).',
+    )
+    expect(body).not.toMatch(ANY)
+  })
+
+  it('still declares the job of a provider it cannot name', () => {
+    expect(text(privacyPolicy(settings(), withProviders({ hosting: 'Hetzner' })))).toContain(
+      'Hetzner (alojamiento) y quien nos presta el servicio de base de datos y envío de los correos de aviso y confirmación.',
+    )
+    expect(text(privacyPolicy(settings(), withProviders({})))).toContain(
+      'por cuenta nuestra: quien nos presta el servicio de alojamiento, base de datos y envío',
+    )
+  })
+
+  it('names the host on a site without a form, or speaks of it without a name', () => {
+    expect(text(privacyPolicy(settings(), withProviders({ hosting: 'OVH' }, ['about'])))).toContain(
+      'OVH, que aloja la web, actúa como encargado',
+    )
+    expect(text(privacyPolicy(settings(), withProviders({}, ['about'])))).toContain(
+      'El proveedor que aloja la web actúa como encargado',
+    )
+  })
+
+  it('says nothing is measured where no counter is loaded, whatever the panel asks', () => {
+    for (const analyticsConsent of [true, false]) {
+      const body = text(cookiePolicy(settings({ analyticsConsent }), withProviders({})))
+      expect(body).toContain('No medimos las visitas')
+      expect(body).not.toMatch(ANY)
+    }
+    expect(text(cookiePolicy(settings(), withProviders({ analytics: 'Vercel Analytics' })))).toContain(
+      'Usamos Vercel Analytics',
+    )
+  })
+
+  it('keeps naming the original ones on pages that do not say who runs them', () => {
+    const profile = { modules: ['contact'], formFields: [] }
+
+    expect(text(privacyPolicy(settings(), profile))).toContain(
+      'Vercel (alojamiento), Neon (base de datos) y Resend (envío de los correos de aviso y confirmación).',
+    )
+    expect(text(cookiePolicy(settings(), profile))).toContain('Usamos Vercel Analytics')
+  })
+})

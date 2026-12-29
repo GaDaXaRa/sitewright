@@ -2,6 +2,7 @@
 // demand tests that copy the text back, which prove nothing; what has to hold is which
 // sections appear and which data is left out, and that is under mutation.
 import { PROVIDER_NAMES } from './embeds.js'
+import type { Providers } from './providers.js'
 import type { LegalSettings } from './types.js'
 
 /**
@@ -36,6 +37,18 @@ export type LegalProfile = {
    * types are described; the panel's own (`status`, `consentAt`…) are ignored.
    */
   formFields: readonly string[]
+  /**
+   * Who runs the site (see `siteProviders`). Without it — pages written before it existed —
+   * the ones every site had then are named, because those sites are where they always were.
+   */
+  providers?: Providers
+}
+
+const ORIGINAL_PROVIDERS: Providers = {
+  hosting: 'Vercel',
+  database: 'Neon',
+  email: 'Resend',
+  analytics: 'Vercel Analytics',
 }
 
 /** The visitor's fields, in the order the form shows them, as the policy names them. */
@@ -91,6 +104,24 @@ function facts(profile: LegalProfile | undefined): Facts {
 function listing(items: string[], conjunction = 'y'): string {
   if (items.length < 2) return items.join('')
   return `${items.slice(0, -1).join(', ')} ${conjunction} ${items[items.length - 1]}`
+}
+
+/**
+ * Everyone who handles the form's data, each with what they do. A company that does two
+ * things is named once. A job whose provider is not known is still declared, unnamed:
+ * leaving a processor out is the mistake that costs.
+ */
+function processors({ hosting, database, email }: Providers): string {
+  const jobs: [string | null, string][] = [
+    [hosting, 'alojamiento'],
+    [database, 'base de datos'],
+    [email, 'envío de los correos de aviso y confirmación'],
+  ]
+  const named = [...new Set(jobs.flatMap(([name]) => name ?? []))].map(
+    (name) => `${name} (${listing(jobs.filter(([who]) => who === name).map(([, job]) => job))})`,
+  )
+  const unnamed = jobs.filter(([name]) => !name).map(([, job]) => job)
+  return listing([...named, ...(unnamed.length ? [`quien nos presta el servicio de ${listing(unnamed)}`] : [])])
 }
 
 /** Falls back through the addresses the client may have filled in. */
@@ -167,6 +198,7 @@ export function privacyPolicy(
   const email = contactEmail(settings)
   const holder = holderLines(settings)
   const site = facts(profile)
+  const providers = profile?.providers ?? ORIGINAL_PROVIDERS
 
   const whoElse = site.form
     ? 'Puedes escribirnos a través del formulario de esta web.'
@@ -211,11 +243,11 @@ export function privacyPolicy(
       heading: 'Quién más los ve',
       paragraphs: site.form
         ? [
-            'Los proveedores que hacen funcionar la web, que actúan como encargados del tratamiento y solo tratan los datos por cuenta nuestra: Vercel (alojamiento), Neon (base de datos) y Resend (envío de los correos de aviso y confirmación).',
+            `Los proveedores que hacen funcionar la web, que actúan como encargados del tratamiento y solo tratan los datos por cuenta nuestra: ${processors(providers)}.`,
             'Tu dirección IP no se almacena: se usa en memoria y de forma pasajera para evitar envíos masivos desde el formulario, y desaparece sola.',
           ]
         : [
-            'Vercel, que aloja la web, actúa como encargado del tratamiento: recibe las peticiones de tu navegador para poder servirte las páginas.',
+            `${providers.hosting ? `${providers.hosting}, que aloja la web,` : 'El proveedor que aloja la web'} actúa como encargado del tratamiento: recibe las peticiones de tu navegador para poder servirte las páginas.`,
           ],
     },
     {
@@ -236,7 +268,8 @@ export function cookiePolicy(
   const banner = settings?.cookieBanner ?? 'auto'
   // Asking before measuring only works if there is a banner to ask with. Saying otherwise
   // in a legal page is the worst place to be wrong.
-  const measuresAtAll = !asksFirst || banner !== 'never'
+  const { analytics } = profile?.providers ?? ORIGINAL_PROVIDERS
+  const measuresAtAll = Boolean(analytics) && (!asksFirst || banner !== 'never')
 
   return [
     {
@@ -251,10 +284,10 @@ export function cookiePolicy(
         ? ['No medimos las visitas: no se carga ninguna herramienta de analítica.']
         : asksFirst
           ? [
-              'Usamos Vercel Analytics para saber cuántas visitas recibe cada página. No usa cookies ni construye un perfil de quien navega, y aun así no se carga hasta que aceptas.',
+              `Usamos ${analytics} para saber cuántas visitas recibe cada página. No usa cookies ni construye un perfil de quien navega, y aun así no se carga hasta que aceptas.`,
             ]
           : [
-              'Usamos Vercel Analytics para saber cuántas visitas recibe cada página. No usa cookies, no guarda nada en tu navegador y no construye un perfil de quien navega; por eso se carga sin pedirte permiso.',
+              `Usamos ${analytics} para saber cuántas visitas recibe cada página. No usa cookies, no guarda nada en tu navegador y no construye un perfil de quien navega; por eso se carga sin pedirte permiso.`,
             ],
     },
     // Named from the list the embeds are parsed with, so a platform added there cannot be

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
   countSince,
   exceedsGlobalCeiling,
@@ -54,14 +54,35 @@ describe('the window itself', () => {
 })
 
 describe('requestIp', () => {
-  it('takes the client, which is the first of the forwarded chain', () => {
-    const headers = new Headers({ 'x-forwarded-for': '10.0.0.1, 70.41.3.18, 150.172.238.178' })
+  afterEach(() => vi.unstubAllEnvs())
 
-    expect(requestIp(headers)).toBe('10.0.0.1')
+  const chain = (value: string) => requestIp(new Headers({ 'x-forwarded-for': value }))
+
+  it('reads the only address when the platform overwrites the header, as Vercel does', () => {
+    expect(chain('203.0.113.9')).toBe('203.0.113.9')
+  })
+
+  it('believes the address our own proxy wrote, not the one the visitor made up', () => {
+    expect(chain('6.6.6.6, 203.0.113.9')).toBe('203.0.113.9')
+    expect(chain('7.7.7.7, 203.0.113.9')).toBe('203.0.113.9')
+  })
+
+  it('looks further back when it is told there is a CDN in front as well', () => {
+    vi.stubEnv('TRUSTED_PROXIES', '2')
+
+    expect(chain('6.6.6.6, 203.0.113.9, 172.68.1.1')).toBe('203.0.113.9')
+    // Fewer entries than announced: the oldest is all there is.
+    expect(chain('203.0.113.9')).toBe('203.0.113.9')
+  })
+
+  it.each(['', '0', '-1', '1.5', 'dos'])('counts one proxy when the setting says "%s"', (value) => {
+    vi.stubEnv('TRUSTED_PROXIES', value)
+
+    expect(chain('6.6.6.6, 203.0.113.9')).toBe('203.0.113.9')
   })
 
   it('trims the spaces a proxy leaves around the addresses', () => {
-    expect(requestIp(new Headers({ 'x-forwarded-for': '  10.0.0.1 , 70.41.3.18' }))).toBe('10.0.0.1')
+    expect(requestIp(new Headers({ 'x-forwarded-for': ' 70.41.3.18 ,  10.0.0.1  ' }))).toBe('10.0.0.1')
     expect(requestIp(new Headers({ 'x-real-ip': '  10.0.0.2  ' }))).toBe('10.0.0.2')
   })
 
@@ -69,10 +90,11 @@ describe('requestIp', () => {
     expect(requestIp(new Headers({ 'x-forwarded-for': '', 'x-real-ip': '10.0.0.3' }))).toBe(
       '10.0.0.3',
     )
-    // A chain that starts with an empty entry is the same situation, one comma later.
-    expect(requestIp(new Headers({ 'x-forwarded-for': ', 70.41.3.18', 'x-real-ip': '10.0.0.3' }))).toBe(
+    // Nothing but separators is the same situation, one comma later.
+    expect(requestIp(new Headers({ 'x-forwarded-for': ' , ', 'x-real-ip': '10.0.0.3' }))).toBe(
       '10.0.0.3',
     )
+    expect(chain('10.0.0.1, ')).toBe('10.0.0.1')
   })
 
   it('falls back to x-real-ip, and to nothing at all in local development', () => {

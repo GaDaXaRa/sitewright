@@ -17,12 +17,15 @@ const CANONICAL_IS_PUBLIC = canonical.protocol === 'https:' && !/^localhost|^127
 /**
  * Payload lets whoever arrives first create the first user while the users table is empty.
  *
- * A deployed site always gets its first user from the seed, through the Local API, so on
- * Vercel this door has no legitimate use. It did have an illegitimate one: provisioning
- * deploys before it seeds, and in between `/admin` offered the panel to anyone who found the
+ * A deployed site always gets its first user from the seed, through the Local API, so there
+ * this door has no legitimate use. It did have an illegitimate one: provisioning deploys
+ * before it seeds, and in between `/admin` offered the panel to anyone who found the
  * address. Previews too, because they are public addresses as well.
+ *
+ * Case does not matter to Payload's router, so it must not matter here. The users collection
+ * refuses on its own as well: this is what keeps the form from being offered at all.
  */
-const FIRST_USER = /^\/(?:admin\/create-first-user|api\/users\/first-register)\/?$/
+const FIRST_USER = /^\/(?:admin\/create-first-user|api\/users\/first-register)\/?$/i
 
 /**
  * Sends anyone arriving through a Vercel subdomain to the brand domain.
@@ -39,7 +42,9 @@ const FIRST_USER = /^\/(?:admin\/create-first-user|api\/users\/first-register)\/
  * them would leave no way to review a deploy before publishing it.
  */
 export function proxy(request: NextRequest) {
-  if (process.env.VERCEL_ENV && FIRST_USER.test(request.nextUrl.pathname)) {
+  // Any production build, wherever it runs. Asking for Vercel here left the door open on the
+  // day a client took the site to a server of their own, which starts with an empty table.
+  if (process.env.NODE_ENV === 'production' && FIRST_USER.test(request.nextUrl.pathname)) {
     return new NextResponse(null, { status: 404 })
   }
 

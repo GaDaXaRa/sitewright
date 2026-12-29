@@ -8,6 +8,7 @@
 
 // Identity of the site
 export { resolveSiteUrl } from './lib/site.js'
+export { siteProviders, type Providers } from './lib/providers.js'
 
 // Reading the CMS
 export { mediaUrl, mediaAbsoluteUrl, mediaAlt, mediaFocal, mediaSize } from './lib/media.js'
