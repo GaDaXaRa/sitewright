@@ -3,7 +3,7 @@
 Qué gana una web al actualizar. Escrito para quien tiene que decidir si le compensa, no
 para quien escribió el código.
 
-## 0.20.0 — sin publicar
+## 0.20.0 — 29 de diciembre de 2026
 
 - **Nadie se da de alta en el panel de una web viva desde fuera.** Mientras la tabla de
   usuarios está vacía, Payload ofrece el panel a quien llegue primero. El proxy de la
@@ -22,7 +22,6 @@ para quien escribió el código.
   los demás se escriben en `HOSTING_PROVIDER`, `DATABASE_PROVIDER` y `EMAIL_PROVIDER`; de
   quien no se sabe el nombre se declara el servicio, sin inventarlo. Fuera de Vercel dicen
   además que no se miden las visitas, porque su contador allí no existe.
-
 - **Las fotos pueden vivir fuera de Vercel Blob.** `storageSettings()` lee del entorno si van
   a un almacén compatible con S3, a Blob o al disco, y se niega a arrancar con un S3 a medio
   configurar en vez de guardarlas donde se perderían. `mediaCollection` acepta ese almacén
