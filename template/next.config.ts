@@ -44,6 +44,10 @@ const cabecerasDeSeguridad = [
     : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000' }]),
 ]
 
+// Leída a mano y no con `storageSettings`: Next carga este fichero con `require`, y el
+// núcleo sólo se deja importar.
+const bucket = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null
+
 const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: cabecerasDeSeguridad }]
@@ -54,14 +58,28 @@ const nextConfig: NextConfig = {
         pathname: '/api/media/file/**',
       },
     ],
-    // En producción las imágenes se sirven desde Vercel Blob.
+    // De dónde se sirven las imágenes cuando no las sirve la propia web: Vercel Blob o la
+    // dirección pública del almacén S3.
     remotePatterns: [
       {
         protocol: 'https',
         hostname: '**.public.blob.vercel-storage.com',
       },
+      ...(bucket
+        ? [
+            {
+              protocol: bucket.protocol.slice(0, -1) as 'http' | 'https',
+              hostname: bucket.hostname,
+              port: bucket.port,
+              pathname: `${bucket.pathname.replace(/\/+$/, '')}/**`,
+            },
+          ]
+        : []),
     ],
   },
+  // Next guarda el cuerpo de lo que pasa por `proxy.ts` y a partir de 10 MB lo recorta: la
+  // foto llega rota y nadie sabe por qué. En Vercel no se nota, porque allí el tope es menor.
+  experimental: { proxyClientMaxBodySize: '50mb' },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

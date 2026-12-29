@@ -1,6 +1,7 @@
 import type { CollectionAfterReadHook, CollectionBeforeChangeHook } from 'payload'
 import { put } from '@vercel/blob'
 import { decideOriginalCopy, type UploadedFile } from '../lib/originalCopy.js'
+import type { ObjectStore } from '../lib/storage.js'
 
 /**
  * Everything needed for editing an image to be safe and to show up immediately.
@@ -46,38 +47,49 @@ export const versionUrls: CollectionAfterReadHook = ({ doc }) => {
 /**
  * Stores an untouched copy the first time a file arrives. Written once: a later crop does
  * not overwrite it, which is what makes it useful.
+ *
+ * Without a `store` —a site whose chassis predates it— it writes to Vercel Blob, as always.
  */
-export const saveOriginalCopy: CollectionBeforeChangeHook = async ({ data, req, originalDoc }) => {
-  const token = process.env.BLOB_READ_WRITE_TOKEN
-  const decision = decideOriginalCopy({
-    file: req.file as UploadedFile | undefined,
-    previousOriginalUrl: originalDoc?.originalUrl,
-    incomingOriginalUrl: data.originalUrl,
-    hasStore: Boolean(token),
-  })
-
-  if (!decision.copy) {
-    // In development there is no store: images go to disk and no copy is kept.
-    if (decision.reason === 'no-store') {
-      req.payload.logger.warn('[images] no BLOB_READ_WRITE_TOKEN: original copy not stored.')
-    }
-    return data
-  }
-
-  try {
-    const { url } = await put(decision.path, decision.contents, {
-      access: 'public',
-      token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: decision.contentType,
+export const saveOriginalCopy =
+  (store?: ObjectStore): CollectionBeforeChangeHook =>
+  async ({ data, req, originalDoc }) => {
+    const token = process.env.BLOB_READ_WRITE_TOKEN
+    const decision = decideOriginalCopy({
+      file: req.file as UploadedFile | undefined,
+      previousOriginalUrl: originalDoc?.originalUrl,
+      incomingOriginalUrl: data.originalUrl,
+      hasStore: Boolean(store || token),
     })
 
-    req.payload.logger.info(`[images] original copy stored at "${decision.path}"`)
-    return { ...data, originalUrl: url }
-  } catch (err) {
-    // This must never block an upload: warn and carry on without a copy.
-    req.payload.logger.error(`[images] could not store the original copy: ${err}`)
-    return data
+    if (!decision.copy) {
+      // In development there is no store: images go to disk and no copy is kept.
+      if (decision.reason === 'no-store') {
+        req.payload.logger.warn('[images] no BLOB_READ_WRITE_TOKEN: original copy not stored.')
+      }
+      return data
+    }
+
+    try {
+      if (store) {
+        await store.write(decision.path, decision.contents, decision.contentType)
+        req.payload.logger.info(`[images] original copy stored at "${decision.path}"`)
+        // The key and not an address: an address ties the copy to the store it was born in.
+        return { ...data, originalUrl: decision.path }
+      }
+
+      const { url } = await put(decision.path, decision.contents, {
+        access: 'public',
+        token,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: decision.contentType,
+      })
+
+      req.payload.logger.info(`[images] original copy stored at "${decision.path}"`)
+      return { ...data, originalUrl: url }
+    } catch (err) {
+      // This must never block an upload: warn and carry on without a copy.
+      req.payload.logger.error(`[images] could not store the original copy: ${err}`)
+      return data
+    }
   }
-}

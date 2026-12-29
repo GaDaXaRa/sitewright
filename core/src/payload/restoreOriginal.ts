@@ -1,5 +1,16 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { RESTORE_ERROR, fileToRestore, rejectionReason } from '../lib/originalCopy.js'
+import { isAddress, type ObjectStore } from '../lib/storage.js'
+
+async function readCopy(reference: string, store?: ObjectStore): Promise<Buffer> {
+  if (!isAddress(reference)) {
+    if (!store) throw new Error(`no store to read "${reference}" from`)
+    return store.read(reference)
+  }
+  const res = await fetch(reference)
+  if (!res.ok) throw new Error(`the original copy does not respond (${res.status})`)
+  return Buffer.from(await res.arrayBuffer())
+}
 
 /**
  * Puts an image back to its original copy.
@@ -14,7 +25,7 @@ import { RESTORE_ERROR, fileToRestore, rejectionReason } from '../lib/originalCo
  *
  * Takes the collection slug because not every site calls its uploads "media".
  */
-export function restoreOriginalEndpoint(collection = 'media'): Endpoint {
+export function restoreOriginalEndpoint(collection = 'media', store?: ObjectStore): Endpoint {
   return {
     path: '/:id/restore-original',
     method: 'post',
@@ -45,9 +56,7 @@ export function restoreOriginalEndpoint(collection = 'media'): Endpoint {
 
         // Past the rejection check, both the image and its copy exist.
         const image = doc as { id: string | number; originalUrl: string; filename?: string | null }
-        const res = await fetch(image.originalUrl)
-        if (!res.ok) throw new Error(`the original copy does not respond (${res.status})`)
-        const contents = Buffer.from(await res.arrayBuffer())
+        const contents = await readCopy(image.originalUrl, store)
 
         await payload.update({
           collection: collection as never,

@@ -61,3 +61,4 @@ skills-lock.json
 .env*
 # El ejemplo no lleva secretos, y sin él no se puede generar una web desde cero.
 !.env.example
+!.env.docker.example

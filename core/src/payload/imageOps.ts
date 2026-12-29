@@ -8,6 +8,7 @@ import {
   flatBackdrop,
   type Rgb,
 } from '../lib/backdrop.js'
+import { storedKey, type ObjectStore } from '../lib/storage.js'
 
 /**
  * Las dos operaciones que se pueden hacerle a una imagen desde el panel.
@@ -75,7 +76,7 @@ export async function clearImageBackdrop(input: Buffer): Promise<BackdropResult>
  *
  * Toma el slug porque no todas las webs llaman «media» a sus subidas.
  */
-export function imageOpsEndpoint(collection = 'media'): Endpoint {
+export function imageOpsEndpoint(collection = 'media', store?: ObjectStore): Endpoint {
   return {
     path: '/:id/edit/:op',
     method: 'post',
@@ -100,9 +101,16 @@ export function imageOpsEndpoint(collection = 'media'): Endpoint {
 
         if (!doc?.url) return Response.json({ error: 'La imagen no tiene fichero.' }, { status: 404 })
 
-        const res = await fetch(doc.url.startsWith('http') ? doc.url : `${req.origin}${doc.url}`)
-        if (!res.ok) throw new Error(`la imagen no responde (${res.status})`)
-        const input = Buffer.from(await res.arrayBuffer())
+        let input: Buffer
+        if (store) {
+          // Straight from the store: behind a proxy, a server often cannot reach itself
+          // through its own public address.
+          input = await store.read(storedKey(doc))
+        } else {
+          const res = await fetch(doc.url.startsWith('http') ? doc.url : `${req.origin}${doc.url}`)
+          if (!res.ok) throw new Error(`la imagen no responde (${res.status})`)
+          input = Buffer.from(await res.arrayBuffer())
+        }
 
         let output: Buffer
         if (op === 'invert') {

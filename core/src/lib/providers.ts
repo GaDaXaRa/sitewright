@@ -33,7 +33,7 @@ export function siteProviders(env: Env = process.env): Providers {
     hosting: env.HOSTING_PROVIDER || (onVercel ? 'Vercel' : null),
     database:
       env.DATABASE_PROVIDER || (databaseHost(env.DATABASE_URL).endsWith('.neon.tech') ? 'Neon' : null),
-    email: env.EMAIL_PROVIDER || (env.RESEND_API_KEY ? 'Resend' : null),
+    email: env.EMAIL_PROVIDER || (env.RESEND_API_KEY && !env.SMTP_HOST ? 'Resend' : null),
     // Its script is served by Vercel itself: anywhere else it is a 404 on every page.
     analytics: onVercel ? 'Vercel Analytics' : null,
   }

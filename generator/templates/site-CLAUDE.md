@@ -25,13 +25,15 @@ identidad, rutas y menú. Se edita ahí y nada más tiene que moverse.
 
 - **Dos ramas de Neon**: `dev` en tu `.env` y la de producción en Vercel. Compartir una
   sola es lo que deja marcas de modo dev en producción y **tumba el despliegue**.
-- Sin `BLOB_READ_WRITE_TOKEN` las imágenes van a disco local y la copia original no se
-  guarda: eso solo se prueba desplegado.
-
-- **Fuera de Vercel** se despliega con `npm run build:deploy`, que aplica las migraciones
-  antes de compilar; `npm run build` a secas no lo hace. Y hay que escribir en el entorno
-  quién aloja la web (`HOSTING_PROVIDER` y compañía, en `.env.example`): la política de
-  privacidad lo nombra.
+- Las imágenes van a Vercel Blob, a un almacén S3 o al disco local, según lo que haya en el
+  entorno. Las decisiones están en `src/lib/imageStore.ts`; el esquema es el mismo en los tres.
+- **Fuera de Vercel** la web va en contenedores (`compose.yaml`) y cómo se usa está en
+  [ENTREGA.md](ENTREGA.md). Sin Docker se despliega con `npm run build:deploy`, que aplica las
+  migraciones antes de compilar; `npm run build` a secas no lo hace. Y hay que escribir en el
+  entorno quién aloja la web (`HOSTING_PROVIDER` y compañía): la política de privacidad lo
+  nombra.
+- **`npm run backup` y `npm run restore`** no pasan por `payload run`, que se traga las opciones
+  que empiezan por guion.
 
 ## Cómo verificar
 
@@ -48,7 +50,7 @@ fichero que no ha vuelto a comprobar.
 - **Todo cambio de esquema necesita migración** (`npm run migrate:create -- <nombre>` y
   `npm run generate:types`). En desarrollo Payload empuja el esquema solo; producción
   **solo aplica migraciones**.
-- **Nunca ejecutes el seed contra producción**: deja una marca de modo dev
+- **Nunca ejecutes el seed contra producción desde tu máquina**: deja una marca de modo dev
   (`batch = -1`) que cuelga `payload migrate` en el build. Se limpia con
   `scripts/fix-prod-migration.mjs`.
 - **El favicon vive en `public/` con dirección fija.** Dentro de la carpeta de la app Next le

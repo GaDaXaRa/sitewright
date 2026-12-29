@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { loadSettings } from '@/lib/data'
-import { mediaUrl } from 'sitewright-core'
-import { SITE_URL } from '@/lib/site'
+import { storedKey } from 'sitewright-core'
+import { imageStore } from '@/lib/imageStore'
 
 /**
  * The icon the client uploaded, served from **this** fixed address, as a real PNG.
@@ -20,20 +20,22 @@ export const revalidate = 3600
 
 export async function GET() {
   const settings = await loadSettings()
-  const url = mediaUrl(settings?.favicon)
+  const icon = settings?.favicon
 
-  if (!url) {
+  if (!icon || typeof icon !== 'object' || !icon.filename) {
     // No upload: the generated files in public/ are the icon, and they are already declared
     // in the layout, so there is nothing to serve here.
     return new Response('Sin icono propio', { status: 404 })
   }
 
-  const upstream = await fetch(url.startsWith('http') ? url : `${SITE_URL}${url}`)
-  if (!upstream.ok) return new Response('No se pudo leer el icono', { status: 502 })
+  // From the store and not from the site's own address: while the site is being built, or
+  // behind a proxy, that address may well not answer.
+  const original = await imageStore.read(storedKey(icon)).catch(() => null)
+  if (!original) return new Response('No se pudo leer el icono', { status: 502 })
 
   // `cover` rather than a stretch: a rectangular upload gets cropped to the middle, which is
   // what someone expects from an icon, instead of squashed.
-  const png = await sharp(Buffer.from(await upstream.arrayBuffer()))
+  const png = await sharp(original)
     .resize(512, 512, { fit: 'cover', position: 'centre' })
     .png()
     .toBuffer()

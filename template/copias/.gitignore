@@ -1,0 +1,3 @@
+# Las copias de `npm run backup` llevan datos personales: ninguna se sube al repositorio.
+*
+!.gitignore

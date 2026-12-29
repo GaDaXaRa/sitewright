@@ -27,7 +27,12 @@ npm run doctor -- ../<sitio>        qué versión tiene, qué se está perdiendo
 npm run sync-core -- ../<sitio>     instala el núcleo y verifica el resultado
 npm run sync-site -- ../<sitio>     trae el chasis y los módulos
 npm run sync-written -- ../<sitio>  trae lo que el blueprint de esa web dice que es
+npm run test:delivery               muda una web entera de servidor, con contenedores
 ```
+
+Cada web lleva dentro lo necesario para irse: `compose.yaml` la pone en cualquier servidor con
+su base y su HTTPS, `npm run backup` y `npm run restore` mueven los datos y las fotos, y
+`ENTREGA.md` se lo explica a quien la recibe.
 
 Los dos que copian encima de ficheros —`sync-site` y `sync-written`— **no escriben sin
 `--apply`**: enseñan qué cambiaría. `sync-core` sí instala directo, porque instalar un

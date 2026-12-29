@@ -15,10 +15,11 @@ import { revalidatePath } from 'next/cache'
  * included (nearly everything surfaces there), and so is the AI summary, which is generated
  * from the same content and would otherwise keep saying yesterday's prices.
  */
-function revalidate(paths: string[], payload?: Payload) {
+function revalidate(paths: string[], payload?: Payload, everything = false) {
   for (const path of paths) {
     try {
-      revalidatePath(path)
+      if (everything) revalidatePath(path, 'layout')
+      else revalidatePath(path)
       payload?.logger?.info(`[revalidate] ${path}`)
     } catch (err) {
       // Outside a Next request (seed, migrations) there is nothing to revalidate; skip it
@@ -75,9 +76,13 @@ export function createRevalidation(always: string[] = ['/', '/llms.txt']) {
     }
   }
 
-  /** Settings appear on every page, so a global edit invalidates the lot. */
+  /**
+   * Settings appear on every page, so a global edit invalidates the lot: the legal pages carry
+   * the owner's name and `/icono.png` the icon, and each has up to an hour of cache.
+   */
   function globalRevalidator(...routes: string[]): GlobalAfterChangeHook {
     return ({ doc, req }) => {
+      revalidate(['/'], req?.payload, true)
       revalidate([...always, ...routes], req?.payload)
       return doc
     }
