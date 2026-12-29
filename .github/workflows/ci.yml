@@ -22,6 +22,10 @@ jobs:
           cache: npm
           cache-dependency-path: core/package-lock.json
       - run: npm ci
+      # Lo que el núcleo arrastra lo instala cada web. Sólo producción y sólo lo grave, como en
+      # la plantilla: aquí faltaba, y la 0.20.0 iba a publicarse con avisos altos sin que
+      # nada lo dijera.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       # Once segundos en ocho núcleos: barato para vigilar cada push, y el listón ya ha
