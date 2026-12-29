@@ -9,7 +9,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { changelogSections, diagnose, versionsAfter } from './lib/versions.mjs'
 import { BLUEPRINT, driftSummary, isCoreOnly, siteDrift, writtenDrift } from './lib/drift.mjs'
-import { auditSummary, behindTemplate } from './lib/deps.mjs'
+import { auditSummary, behindTemplate, missingFromSite } from './lib/deps.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -113,7 +113,8 @@ if (isCoreOnly(site)) {
 // Las dependencias, que no salen en la deriva porque package.json queda fuera a propósito.
 // Una web clava Next y Payload el día que nace, y nada decía cuándo se quedaban con un
 // aviso de seguridad publicado: así siguieron dos webs con uno crítico.
-const behind = behindTemplate(pkg, readJson(join(root, 'template/package.json')))
+const templatePkg = readJson(join(root, 'template/package.json'))
+const behind = behindTemplate(pkg, templatePkg)
 console.log(
   `  ${behind.length ? SYMBOL.warn : SYMBOL.ok} ${'Dependencias'.padEnd(30)} ${
     behind.length ? `${behind.length} por detrás de la plantilla` : 'al día con la plantilla'
@@ -121,6 +122,15 @@ console.log(
 )
 for (const { name, site: own, template } of behind) {
   console.log(`      ${name.padEnd(36)} ${own} → ${template}`)
+}
+// Una web que sólo usa el núcleo no tiene el chasis que las pide.
+if (!isCoreOnly(site)) {
+  const { dependencies, scripts } = missingFromSite(pkg, templatePkg)
+  if (dependencies.length || scripts.length) {
+    console.log(`  ${SYMBOL.warn} ${'Faltan en su package.json'.padEnd(30)} los usa la plantilla, y ningún sync los trae`)
+    for (const { name, version } of dependencies) console.log(`      ${name.padEnd(36)} ${version}`)
+    for (const { name, command } of scripts) console.log(`      npm run ${name.padEnd(28)} ${command}`)
+  }
 }
 
 let report = null
