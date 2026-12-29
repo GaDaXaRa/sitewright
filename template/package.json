@@ -18,6 +18,8 @@
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run ./scripts/seed.ts",
+    "backup": "tsx scripts/backup.ts",
+    "restore": "tsx scripts/restore.ts",
     "build:deploy": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap && cross-env NODE_OPTIONS=--no-deprecation payload migrate && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
     "vercel-build": "npm run build:deploy",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
@@ -30,10 +32,13 @@
     "pnpm": "^9 || ^10 || ^11"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1198.0",
     "@payloadcms/db-postgres": "3.93.0",
+    "@payloadcms/email-nodemailer": "3.93.0",
     "@payloadcms/email-resend": "3.93.0",
     "@payloadcms/next": "3.93.0",
     "@payloadcms/richtext-lexical": "3.93.0",
+    "@payloadcms/storage-s3": "3.93.0",
     "@payloadcms/storage-vercel-blob": "3.93.0",
     "@payloadcms/translations": "3.93.0",
     "@payloadcms/ui": "3.93.0",
@@ -45,10 +50,12 @@
     "graphql": "^16.8.1",
     "next": "16.4.5",
     "payload": "3.93.0",
+    "pg": "8.20.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "sharp": "0.35.5",
-    "sitewright-core": "^0.19.0"
+    "sitewright-core": "^0.19.0",
+    "tsx": "4.22.4"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -62,7 +69,6 @@
     "eslint-config-next": "16.4.5",
     "jsdom": "28.0.0",
     "prettier": "^3.4.2",
-    "tsx": "4.22.4",
     "typescript": "5.7.3",
     "vite-tsconfig-paths": "6.0.5",
     "vitest": "4.1.10"

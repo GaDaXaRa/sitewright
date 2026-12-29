@@ -1,0 +1,13 @@
+.git
+.github
+.next
+.vercel
+node_modules
+# Ni secretos ni datos de nadie dentro de la imagen: se reparte, y los dos se quedan dentro.
+.env*
+copias
+media
+coverage
+reports
+test-results
+*.tsbuildinfo

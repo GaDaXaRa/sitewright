@@ -2,6 +2,7 @@ import type { CollectionConfig, CollectionAfterChangeHook, CollectionAfterDelete
 import { saveOriginalCopy, versionUrls } from './images.js'
 import { restoreOriginalEndpoint } from './restoreOriginal.js'
 import { imageOpsEndpoint } from './imageOps.js'
+import type { ObjectStore } from '../lib/storage.js'
 
 /**
  * The uploads collection, with the whole image story attached: versioned URLs so an edit is
@@ -15,12 +16,15 @@ export function mediaCollection({
   revalidation,
   slug = 'media',
   saveButton = 'sitewright-core/ui#ImageButtons',
+  store,
 }: {
   /** Concrete example for the alt field, in the client's own words. */
   altExample: string
   revalidation?: { afterChange: CollectionAfterChangeHook; afterDelete: CollectionAfterDeleteHook }
   slug?: string
   saveButton?: string
+  /** Where the untouched copies are kept. Without it, Vercel Blob if there is a token. */
+  store?: ObjectStore
 }): CollectionConfig {
   return {
     slug,
@@ -34,13 +38,13 @@ export function mediaCollection({
       },
     },
     hooks: {
-      beforeChange: [saveOriginalCopy],
+      beforeChange: [saveOriginalCopy(store)],
       afterRead: [versionUrls],
       ...(revalidation
         ? { afterChange: [revalidation.afterChange], afterDelete: [revalidation.afterDelete] }
         : {}),
     },
-    endpoints: [restoreOriginalEndpoint(slug), imageOpsEndpoint(slug)],
+    endpoints: [restoreOriginalEndpoint(slug, store), imageOpsEndpoint(slug, store)],
     fields: [
       {
         name: 'alt',

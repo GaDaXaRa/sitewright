@@ -23,8 +23,20 @@ para quien escribió el código.
   quien no se sabe el nombre se declara el servicio, sin inventarlo. Fuera de Vercel dicen
   además que no se miden las visitas, porque su contador allí no existe.
 
+- **Las fotos pueden vivir fuera de Vercel Blob.** `storageSettings()` lee del entorno si van
+  a un almacén compatible con S3, a Blob o al disco, y se niega a arrancar con un S3 a medio
+  configurar en vez de guardarlas donde se perderían. `mediaCollection` acepta ese almacén
+  (`store`): con él la copia original se guarda por su nombre y no por una dirección, y editar
+  una foto la lee de allí y no de la dirección pública de la web. Sin él, todo sigue como
+  estaba.
+- **El correo puede salir por cualquier servidor SMTP.** `mailSettings()` lo decide igual, exige
+  cifrado siempre que haya contraseña y no usa el remitente de pruebas de Resend con otro.
+- **Guardar los ajustes rehace todas las páginas.** Lo prometía y sólo rehacía la portada: un
+  icono recién subido daba 404 hasta una hora, y el aviso legal seguía con el titular de antes.
+
   Para que una web viva lo use hacen falta los ficheros nuevos de la plantilla: primero
-  `sync-core`, después `sync-site --apply` y `sync-written --apply`, en ese orden.
+  `sync-core`, después `sync-site --apply` y `sync-written --apply`, en ese orden. Y las
+  dependencias que les faltan, que no las trae ningún `sync`: `npm run doctor` las nombra.
 
 ## 0.19.0 — 11 de octubre de 2026
 

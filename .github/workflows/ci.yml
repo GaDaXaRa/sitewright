@@ -152,6 +152,23 @@ jobs:
       - run: npm run test:int
         working-directory: /tmp/sitio
 
+  # Lo que se le entrega a un cliente sólo se usa el día que se va, y ese día no hay nadie que
+  # lo arregle. Muda una web de verdad: imagen, base, HTTPS, copia, restauración y auditoría.
+  delivery:
+    name: Mudanza a un servidor propio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: template/package-lock.json
+      - run: npm ci --prefix core
+      # De aquí sólo sale `sharp`, que fabrica la foto de prueba.
+      - run: npm ci --prefix template
+      - run: npm run test:delivery
+
   browser:
     name: Recorridos en navegador
     runs-on: ubuntu-latest

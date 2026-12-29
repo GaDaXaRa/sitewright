@@ -36,6 +36,10 @@ describe('who runs the site', () => {
     ).toEqual({ ...named, analytics: 'Vercel Analytics' })
   })
 
+  it('does not name Resend when another server sends the email', () => {
+    expect(siteProviders({ RESEND_API_KEY: 're_x', SMTP_HOST: 'smtp.ejemplo.es' }).email).toBeNull()
+  })
+
   it('reads the real environment when it is not given one', () => {
     process.env.HOSTING_PROVIDER = 'OVH'
     expect(siteProviders().hosting).toBe('OVH')

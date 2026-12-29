@@ -1,0 +1,61 @@
+# The whole site on one server: the web, its database and the HTTPS certificate.
+# How to use it: ENTREGA.md. The values come from `.env` (copy of `.env.docker.example`).
+
+services:
+  web:
+    build: .
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # A database somewhere else wins if it is written in `.env`.
+      DATABASE_URL: ${DATABASE_URL:-postgres://web:${POSTGRES_PASSWORD:?falta en .env}@db:5432/web}
+      NEXT_PUBLIC_SITE_URL: https://${SITE_DOMAIN:?falta en .env}
+    volumes:
+      - media:/app/media
+      - ./copias:/app/copias
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
+      interval: 30s
+      timeout: 10s
+      start_period: 3m
+      start_interval: 3s
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: web
+      POSTGRES_DB: web
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta en .env}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U web -d web -h 127.0.0.1']
+      interval: 10s
+      start_period: 1m
+      start_interval: 1s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?falta en .env}
+      ALL_DOMAINS: ${ALL_DOMAINS:-${SITE_DOMAIN}}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      - web
+
+volumes:
+  database:
+  media:
+  certificates:

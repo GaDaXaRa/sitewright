@@ -10,6 +10,17 @@
 export { resolveSiteUrl } from './lib/site.js'
 export { siteProviders, type Providers } from './lib/providers.js'
 
+// Where the site keeps its images and who sends its email
+export {
+  storageSettings,
+  storedKey,
+  objectUrl,
+  isAddress,
+  type StorageSettings,
+  type ObjectStore,
+} from './lib/storage.js'
+export { mailSettings, type MailSettings } from './lib/mail.js'
+
 // Reading the CMS
 export { mediaUrl, mediaAbsoluteUrl, mediaAlt, mediaFocal, mediaSize } from './lib/media.js'
 export { relationId } from './lib/relations.js'

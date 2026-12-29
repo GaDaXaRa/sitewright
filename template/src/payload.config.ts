@@ -1,6 +1,8 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { es } from '@payloadcms/translations/languages/es'
 import path from 'path'
@@ -8,11 +10,13 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { mailSettings, objectUrl } from 'sitewright-core'
 import { mediaCollection, usersCollection } from 'sitewright-core/payload'
 import { mediaRevalidation } from './collections/hooks/revalidate'
 import { SiteSettings } from './globals/SiteSettings'
 import { site } from './site.config'
 import { modules } from './site.modules'
+import { imageStore, s3ClientConfig, storage } from './lib/imageStore'
 import { moduleCollections } from './lib/modules'
 
 /**
@@ -37,7 +41,31 @@ const Media = mediaCollection({
   // every site, which is how the blueprint's own `altExample` ended up read by nobody.
   altExample: site.altExample,
   revalidation: mediaRevalidation,
+  store: imageStore,
 })
+
+// A constant of its own because TypeScript forgets what `storage` was inside a callback.
+const publicUrl = storage.kind === 's3' ? storage.publicUrl : null
+
+const mail = IN_TESTS ? null : mailSettings()
+
+function mailAdapter() {
+  if (!mail) return undefined
+  const sender = {
+    defaultFromAddress: mail.from,
+    defaultFromName: process.env.EMAIL_FROM_NAME || site.name,
+  }
+  if (mail.kind === 'resend') return resendAdapter({ ...sender, apiKey: mail.apiKey })
+
+  const { host, port, secure, requireTLS, auth } = mail
+  return nodemailerAdapter({
+    ...sender,
+    transportOptions: { host, port, secure, requireTLS, auth, connectionTimeout: 10_000 },
+    // It would connect before the site starts, and a mail server that does not answer would
+    // take the whole site down with it.
+    skipVerify: true,
+  })
+}
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -79,19 +107,12 @@ export default buildConfig({
     supportedLanguages: { es },
     fallbackLanguage: 'es',
   },
-  // Email through Resend, only when there is an API key; otherwise Payload writes the
-  // messages to the console, which is what development wants.
+  // Email through SMTP or Resend, whichever has its variables; with neither, Payload writes
+  // the messages to the console, which is what development wants.
   //
   // **Never in the tests.** They create real bookings, and the notification hook was
   // mailing the developer's inbox on every run.
-  email:
-    process.env.RESEND_API_KEY && !IN_TESTS
-      ? resendAdapter({
-          defaultFromAddress: process.env.EMAIL_FROM || 'onboarding@resend.dev',
-          defaultFromName: process.env.EMAIL_FROM_NAME || site.name,
-          apiKey: process.env.RESEND_API_KEY,
-        })
-      : undefined,
+  email: mailAdapter(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: postgresAdapter({
@@ -101,11 +122,11 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
-    // The plugin is always present (so its client component lands in the importMap), but it
-    // only stores in Vercel Blob when there is a token. In development, with no token,
-    // `enabled: false` → images are written to local disk.
+    // Both plugins are always present, so that the schema and the importMap are the same
+    // wherever the site runs; at most one of them stores. With neither, images are written
+    // to the local disk.
     vercelBlobStorage({
-      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      enabled: storage.kind === 'blob',
       // The plugin adds its own columns to `media`, but only when it is enabled — so the
       // schema had a token in production and none in CI, and `schema:check` compared the
       // migrations against a schema production does not have. With Payload 3.9x that hid a
@@ -120,7 +141,23 @@ export default buildConfig({
           disablePayloadAccessControl: true,
         },
       },
-      token: process.env.BLOB_READ_WRITE_TOKEN || '',
+      token: storage.kind === 'blob' ? storage.token : '',
+    }),
+    s3Storage({
+      enabled: storage.kind === 's3',
+      alwaysInsertFields: true,
+      bucket: storage.kind === 's3' ? storage.bucket : '',
+      config: storage.kind === 's3' ? s3ClientConfig(storage) : {},
+      collections: {
+        media: publicUrl
+          ? {
+              disablePayloadAccessControl: true,
+              generateFileURL: ({ filename, prefix }) =>
+                objectUrl(publicUrl, [prefix, filename].filter(Boolean).join('/')),
+            }
+          : // A private bucket: the site reads the files and serves them itself.
+            true,
+      },
     }),
   ],
 })

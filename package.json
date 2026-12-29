@@ -9,6 +9,7 @@
     "sync-written": "node scripts/sync-written.mjs",
     "sync-core": "node scripts/sync-core.mjs",
     "doctor": "node scripts/doctor.mjs",
-    "test:browser": "node template/node_modules/@playwright/test/cli.js test --config browser/playwright.config.mjs"
+    "test:browser": "node template/node_modules/@playwright/test/cli.js test --config browser/playwright.config.mjs",
+    "test:delivery": "node delivery/move.mjs"
   }
 }

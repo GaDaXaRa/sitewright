@@ -1,0 +1,9 @@
+# Caddy asks for the HTTPS certificate and renews it on its own.
+{$ALL_DOMAINS} {
+	# One address only: two that answer the same compete with each other in search results.
+	@other not host {$SITE_DOMAIN}
+	redir @other https://{$SITE_DOMAIN}{uri} permanent
+
+	encode zstd gzip
+	reverse_proxy web:3000
+}

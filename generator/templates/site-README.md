@@ -34,6 +34,9 @@ estructurados, páginas legales, consentimiento, contraste y peso.
 `git push`. La plataforma construye y publica sola, y al terminar vuelve a pasar la
 auditoría contra la web en producción.
 
+Para llevarla a un servidor propio, hacer copias de seguridad o entregarla a otra persona,
+[ENTREGA.md](ENTREGA.md).
+
 ---
 
 Generada con [Sitewright](https://www.npmjs.com/package/sitewright-core). Lo que no cambia

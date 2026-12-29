@@ -97,6 +97,7 @@ No es descuido: estas devuelven algo que parece una respuesta y no lo es.
 | `.npmrc` en un subdirectorio | No está | Tapa el token de la sesión y provoca 404 inexplicables. `ls core/.npmrc`. |
 | `~/.npmrc` con un token viejo | Estás autenticado | Un token revocado ahí tapa al bueno del perfil, y npm contesta **404** —«no existe el paquete»— cuando lo que pasa es que no te conoce. `npm whoami`. |
 | `~/.zshrc` con la variable repetida | Vale la primera | Vale **la última**. `zsh -lc 'echo $NPM_TOKEN' \| head -c 8`. |
+| `payload run guion.ts --opcion` | Pasa la opción | Se traga todo lo que empieza por guion, sin decirlo: `backup --env vieja` habría copiado la web equivocada. Con opciones, `tsx guion.ts`. |
 | `next build` | Compila de cero | Reutiliza caché y puede ocultar errores de tipos. `npm run typecheck`. |
 | Stryker | Marca supervivientes | Los mutantes estáticos salen como supervivientes sin serlo (`ignoreStatic`). |
 | Un guion que termina con éxito | Ha hecho su trabajo | `core:sync` borraba `node_modules/@sitewright`, nombre muerto desde el renombrado: terminaba bien sin hacer nada. Y `sync-core` decía «verificado» comparando sólo `dist/index.js`, que tres versiones seguidas dejaron idéntico. Comprueba el efecto, y que lo comprobado sea lo que cambió. |
@@ -111,6 +112,11 @@ Los sitios llevan `.github/workflows/audit.yml`: cuando Vercel termina un despli
 producción, audita la dirección que acaba de quedar viva. La URL sale de la variable
 `AUDIT_URL` del repositorio (`gh variable set AUDIT_URL --repo …`), y si no está, de la
 que informe el despliegue.
+
+El trabajo `delivery` muda una web entera de servidor con contenedores (`npm run test:delivery`,
+hace falta Docker): imagen, HTTPS, copia, restauración en S3 y auditoría. Quien toque
+`Dockerfile`, `compose.yaml`, `scripts/container-start.sh`, las copias o el almacén de imágenes
+lo pasa antes de darlo por bueno; lo que se entrega sólo se usa el día que un cliente se va.
 
 Ojo con auditar producción desde el portátil: la puerta de la conexión agrupada lee el
 `DATABASE_URL` del entorno que lanza el comando, que en local es el de desarrollo. El
