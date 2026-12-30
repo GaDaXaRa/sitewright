@@ -24,6 +24,8 @@ export type StorageSettings =
 export type ObjectStore = {
   read: (key: string) => Promise<Buffer>
   write: (key: string, contents: Buffer, contentType?: string) => Promise<void>
+  /** Optional because a site's chassis can be older than its core. */
+  remove?: (key: string) => Promise<void>
 }
 
 type Env = Record<string, string | undefined>

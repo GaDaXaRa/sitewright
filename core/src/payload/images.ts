@@ -1,6 +1,11 @@
-import type { CollectionAfterReadHook, CollectionBeforeChangeHook } from 'payload'
+import { readFile } from 'node:fs/promises'
+import type {
+  CollectionAfterChangeHook,
+  CollectionAfterReadHook,
+  CollectionBeforeChangeHook,
+} from 'payload'
 import { put } from '@vercel/blob'
-import { decideOriginalCopy, type UploadedFile } from '../lib/originalCopy.js'
+import { decideOriginalCopy, leftoverUpload, type UploadedFile } from '../lib/originalCopy.js'
 import type { ObjectStore } from '../lib/storage.js'
 
 /**
@@ -44,6 +49,12 @@ export const versionUrls: CollectionAfterReadHook = ({ doc }) => {
   return doc
 }
 
+/** A photo the browser sent straight to the store gets here as a file on disk, `data` empty. */
+async function withContents(file: UploadedFile | undefined): Promise<UploadedFile | undefined> {
+  if (!file?.tempFilePath || file.data?.length) return file
+  return { ...file, data: await readFile(file.tempFilePath).catch(() => null) }
+}
+
 /**
  * Stores an untouched copy the first time a file arrives. Written once: a later crop does
  * not overwrite it, which is what makes it useful.
@@ -55,7 +66,7 @@ export const saveOriginalCopy =
   async ({ data, req, originalDoc }) => {
     const token = process.env.BLOB_READ_WRITE_TOKEN
     const decision = decideOriginalCopy({
-      file: req.file as UploadedFile | undefined,
+      file: await withContents(req.file as UploadedFile | undefined),
       previousOriginalUrl: originalDoc?.originalUrl,
       incomingOriginalUrl: data.originalUrl,
       hasStore: Boolean(store || token),
@@ -92,4 +103,20 @@ export const saveOriginalCopy =
       req.payload.logger.error(`[images] could not store the original copy: ${err}`)
       return data
     }
+  }
+
+/** Deletes the photo as the browser uploaded it, once the published one exists. */
+export const removeLeftoverUpload =
+  (store?: ObjectStore): CollectionAfterChangeHook =>
+  async ({ doc, req }) => {
+    const key = leftoverUpload(req.file as UploadedFile | undefined, doc)
+    if (!key || !store?.remove) return doc
+
+    try {
+      await store.remove(key)
+    } catch (err) {
+      // The image itself is fine: losing the upload over this would be worse.
+      req.payload.logger.error(`[images] could not delete the uploaded file "${key}": ${err}`)
+    }
+    return doc
   }

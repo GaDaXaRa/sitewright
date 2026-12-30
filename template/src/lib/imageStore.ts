@@ -1,7 +1,13 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { GetObjectCommand, PutObjectCommand, S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
-import { put } from '@vercel/blob'
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  type S3ClientConfig,
+} from '@aws-sdk/client-s3'
+import { del, put } from '@vercel/blob'
 import { objectUrl, storageSettings, type ObjectStore, type StorageSettings } from 'sitewright-core'
 
 type S3Settings = Extract<StorageSettings, { kind: 's3' }>
@@ -30,6 +36,7 @@ export function diskStore(root = MEDIA_DIR): ObjectStore {
       await mkdir(path.dirname(file), { recursive: true })
       await writeFile(file, contents)
     },
+    remove: (key) => rm(locate(key), { force: true }),
   }
 }
 
@@ -43,6 +50,9 @@ function s3Store(s3: S3Settings): ObjectStore {
     },
     write: async (Key, Body, ContentType) => {
       await client.send(new PutObjectCommand({ Bucket: s3.bucket, Key, Body, ContentType }))
+    },
+    remove: async (Key) => {
+      await client.send(new DeleteObjectCommand({ Bucket: s3.bucket, Key }))
     },
   }
 }
@@ -67,6 +77,7 @@ function blobStore(token: string): ObjectStore {
         contentType,
       })
     },
+    remove: (key) => del(key, { token }),
   }
 }
 
