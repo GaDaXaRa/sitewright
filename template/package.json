@@ -54,7 +54,7 @@
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "sharp": "0.35.5",
-    "sitewright-core": "^0.20.0",
+    "sitewright-core": "^0.20.1",
     "tsx": "4.22.4"
   },
   "devDependencies": {
