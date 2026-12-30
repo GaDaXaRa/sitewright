@@ -3,7 +3,7 @@
 Qué gana una web al actualizar. Escrito para quien tiene que decidir si le compensa, no
 para quien escribió el código.
 
-## 0.20.1 — sin publicar
+## 0.20.1 — 30 de diciembre de 2026
 
 - **Las fotos grandes se pueden subir desde el panel en Vercel.** Vercel rechaza las peticiones
   de más de 4,5 MB, y muchas fotos de móvil pesan más. Ahora el navegador las manda directas al
