@@ -1,5 +1,5 @@
 import type { CollectionConfig, CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
-import { saveOriginalCopy, versionUrls } from './images.js'
+import { removeLeftoverUpload, saveOriginalCopy, versionUrls } from './images.js'
 import { restoreOriginalEndpoint } from './restoreOriginal.js'
 import { imageOpsEndpoint } from './imageOps.js'
 import type { ObjectStore } from '../lib/storage.js'
@@ -40,9 +40,8 @@ export function mediaCollection({
     hooks: {
       beforeChange: [saveOriginalCopy(store)],
       afterRead: [versionUrls],
-      ...(revalidation
-        ? { afterChange: [revalidation.afterChange], afterDelete: [revalidation.afterDelete] }
-        : {}),
+      afterChange: [removeLeftoverUpload(store), ...(revalidation ? [revalidation.afterChange] : [])],
+      afterDelete: revalidation ? [revalidation.afterDelete] : [],
     },
     endpoints: [restoreOriginalEndpoint(slug, store), imageOpsEndpoint(slug, store)],
     fields: [

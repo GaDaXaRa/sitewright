@@ -12,11 +12,15 @@
  * See `collections/hooks/images.ts` and `collections/endpoints/restoreOriginal.ts`.
  */
 
+import { storedKey } from './storage.js'
+
 /** A freshly uploaded file, as it arrives in `req.file`. */
 export type UploadedFile = {
   name?: string | null
   mimetype?: string | null
   data?: Buffer | null
+  /** Set, with `data` empty, when the browser sent the photo straight to the store. */
+  tempFilePath?: string | null
 }
 
 export type CopyDecision =
@@ -50,6 +54,23 @@ export function decideOriginalCopy({
     contents: file.data,
     contentType: file.mimetype || undefined,
   }
+}
+
+/**
+ * The photo as it left the phone, when the browser put it in the store by itself.
+ *
+ * What gets published is the WebP made from it, saved next to it under another name, and
+ * nobody deletes the first one. It is not just wasted space: it still carries the place where
+ * it was taken, in a store anyone can read.
+ */
+export function leftoverUpload(
+  file: UploadedFile | null | undefined,
+  doc: { filename?: string | null; prefix?: string | null; _objectKey?: string | null },
+): string | null {
+  // Without a key of its own it did not come from the browser, and the name could be anyone's.
+  if (!file?.name || !file.tempFilePath || !doc._objectKey) return null
+  if (file.name === doc.filename) return null
+  return storedKey({ ...doc, filename: file.name })
 }
 
 export type Rejection = { error: string; status: number }

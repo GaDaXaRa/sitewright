@@ -3,6 +3,17 @@
 Qué gana una web al actualizar. Escrito para quien tiene que decidir si le compensa, no
 para quien escribió el código.
 
+## 0.20.1 — sin publicar
+
+- **Las fotos grandes se pueden subir desde el panel en Vercel.** Vercel rechaza las peticiones
+  de más de 4,5 MB, y muchas fotos de móvil pesan más. Ahora el navegador las manda directas al
+  almacén. El núcleo pone lo que hacía falta para que eso no rompa nada: la copia sin recortar
+  se sigue guardando, y la foto tal como salió del móvil —que lleva dentro el lugar donde se
+  hizo— se borra en cuanto existe la publicada.
+
+  Hace falta el núcleo **antes** que la plantilla: `sync-core` y después `sync-site --apply`.
+  Al revés, las fotos se subirían sin copia y «Volver al original» no tendría a qué volver.
+
 ## 0.20.0 — 29 de diciembre de 2026
 
 - **Nadie se da de alta en el panel de una web viva desde fuera.** Mientras la tabla de

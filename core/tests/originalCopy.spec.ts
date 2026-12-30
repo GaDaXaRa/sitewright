@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   decideOriginalCopy,
   fileToRestore,
+  leftoverUpload,
   rejectionReason,
   RESTORE_ERROR,
   type UploadedFile,
@@ -121,5 +122,30 @@ describe('the file that replaces the crop', () => {
 describe('the message when restoring blows up', () => {
   it('tells the client to try again, because a retry is often all it takes', () => {
     expect(RESTORE_ERROR).toContain('Inténtalo de nuevo')
+  })
+})
+
+/** A browser upload leaves two objects: what the phone sent and the WebP that gets published. */
+describe('the photo the browser left behind', () => {
+  const sent = file({ name: 'IMG_1.jpg', data: Buffer.alloc(0), tempFilePath: '/tmp/x' })
+  const doc = { filename: 'IMG_1.webp', _objectKey: 'a1b2' }
+
+  it('is the one next to the published image, under the name it came with', () => {
+    expect(leftoverUpload(sent, doc)).toBe('a1b2/IMG_1.jpg')
+    expect(leftoverUpload(sent, { ...doc, prefix: 'fotos' })).toBe('fotos/a1b2/IMG_1.jpg')
+  })
+
+  it('is not there when both share a name: that object is the published image', () => {
+    expect(leftoverUpload({ ...sent, name: 'IMG_1.webp' }, doc)).toBeNull()
+  })
+
+  it('is not there when the photo came through the site', () => {
+    expect(leftoverUpload(file({ name: 'IMG_1.jpg' }), doc)).toBeNull()
+    expect(leftoverUpload(sent, { filename: 'IMG_1.webp' })).toBeNull()
+  })
+
+  it('is not there when nothing was uploaded, which is every other save', () => {
+    expect(leftoverUpload(undefined, doc)).toBeNull()
+    expect(leftoverUpload({ ...sent, name: null }, doc)).toBeNull()
   })
 })

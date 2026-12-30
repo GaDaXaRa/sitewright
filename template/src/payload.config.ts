@@ -132,6 +132,9 @@ export default buildConfig({
       // migrations against a schema production does not have. With Payload 3.9x that hid a
       // real column (`_objectKey`). Payload v4 makes this the default.
       alwaysInsertFields: true,
+      // The browser sends the photo straight to the store. Through the site it hits Vercel's
+      // limit of 4.5 MB per request, which many phone photos exceed: the panel got a 413.
+      clientUploads: true,
       collections: {
         media: {
           // Without this, every image is requested from a Payload function that goes and
