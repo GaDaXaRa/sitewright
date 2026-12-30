@@ -92,6 +92,7 @@ No es descuido: estas devuelven algo que parece una respuesta y no lo es.
 | Herramienta | Lo que parece | Lo que hay que hacer |
 |---|---|---|
 | `vercel env pull` | Trae los valores | Los sensibles vienen **censurados** (11 caracteres). Un secreto guardado no se puede leer: si necesitas saberlo, vuelve a escribirlo desde su fuente. |
+| `vercel link` + `vercel --prod` | Despliega la web | Crea el proyecto sin tipo y sirve sólo `public/`: despliegue en verde y 404 en todas las páginas. Y sube el `.env` aunque git lo ignore. Lo evitan `vercel.json` y `.vercelignore`, que van en la plantilla. |
 | `npm view` | Pregunta al registro | Responde desde caché. Siempre `--prefer-online`. |
 | `npm install` (dep `file:`) | Instala | Si la versión no cambia, deja lo que había. `npm run sync-core`. |
 | `.npmrc` en un subdirectorio | No está | Tapa el token de la sesión y provoca 404 inexplicables. `ls core/.npmrc`. |

@@ -1,0 +1,11 @@
+# `vercel --prod` uploads `.env` even though git ignores it: the first deploy of a site went
+# out with the development secrets inside and believing its address was localhost.
+# With this file present the CLI stops reading .gitignore, so what matters is repeated here.
+.env*
+!.env.example
+!.env.docker.example
+/media
+/copias
+/coverage
+/reports
+/.stryker-tmp

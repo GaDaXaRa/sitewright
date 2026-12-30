@@ -48,7 +48,11 @@ ${'─'.repeat(14 + name.length)}
    la que le da la plataforma, que es la que responde 200 y no la del equipo.
 
    vercel --prod --yes
-   curl -sI https://${id}.vercel.app | head -1     # comprueba que responde
+   curl -sI https://${id}.vercel.app | head -1     # tiene que decir 200
+
+   Un 404 con el despliegue en verde es que Vercel no sabe que esto es Next.js: \`vercel
+   link\` crea el proyecto sin tipo, y quien se lo dice es \`vercel.json\`. Y el \`.env\` local
+   no sube gracias a \`.vercelignore\`: la CLI no hace caso de .gitignore para ese fichero.
 
    Hasta el paso 5 el panel no tiene usuarios, y en una web desplegada nadie puede crear
    el primero desde el navegador: el proxy cierra esa puerta, o se la quedaría quien
